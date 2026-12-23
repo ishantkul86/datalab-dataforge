@@ -1,653 +1,628 @@
-DataForge — End-to-End Docker, Spark, Iceberg, Polaris & RustFS Setup
 
-Project: DataForge
-Environment: Windows 11 + Docker Desktop
-Docker Engine: Linux containers
-Spark: 3.5.9
-Java: 17
-Scala: 2.12.18
-Apache Iceberg: 1.9.2
-Apache Polaris: apache/polaris:latest
-Object Storage: RustFS
-Source Database: Microsoft SQL Server 2022
+# DataLab DataForge
 
-1. Architecture
+### End-to-End CDC and Lakehouse Data Engineering Platform
 
-DataForge implements the following CDC-based lakehouse architecture:
+[![Docker](https://img.shields.io/badge/Docker-Enabled-blue?logo=docker)](https://www.docker.com/)
+[![Python](https://img.shields.io/badge/Python-Enabled-blue?logo=python)](https://www.python.org/)
+[![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.9-orange?logo=apachespark)](https://spark.apache.org/)
+[![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-1.9.2-green)](https://iceberg.apache.org/)
+[![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-red?logo=microsoftsqlserver)](https://www.microsoft.com/en-us/sql-server)
+[![Polaris](https://img.shields.io/badge/Apache-Polaris-blue)](https://polaris.apache.org/)
+[![RustFS](https://img.shields.io/badge/Object%20Storage-RustFS-orange)](https://rustfs.com/)
 
-text
-                  DATAFORGE ARCHITECTURE
+DataLab DataForge is a containerized data engineering platform designed to implement an end-to-end Change Data Capture (CDC) pipeline and modern lakehouse architecture.
 
-              Microsoft SQL Server 2022
-                         |
-                         |
-                    Python CDC
-                         |
-                         |
-                  Apache Spark 3.5.9
-                         |
-                         |
-                  Apache Iceberg 1.9.2
-                         |
-                    REST API
-                         |
-                  Apache Polaris
-                    (Catalog)
-                         |
-                         |
-                      RustFS
-                  (S3 Object Storage)
-                         |
-                         |
-                 Parquet + Iceberg
-                     Metadata
+The platform integrates Microsoft SQL Server, Python, Apache Spark, Apache Iceberg, Apache Polaris, and RustFS to capture, process, catalog, and store data.
 
-Component responsibilities
-Component	Responsibility
-SQL Server	Transactional source database
-Python	CDC extraction and incremental ingestion
-Spark	Data processing and transformation
-Iceberg	Open table format and ACID transactions
-Polaris	Iceberg REST catalog and access control
-RustFS	S3-compatible object storage
-Docker network architecture
+---
 
-All services communicate through the Docker bridge network:
+## Table of Contents
 
-text
-Network: dataforge-net
-Subnet:  172.18.0.0/16
-Gateway: 172.18.0.1
+- [Architecture](#architecture)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Prerequisites](#prerequisites)
+- [Environment Configuration](#environment-configuration)
+- [Docker Infrastructure](#docker-infrastructure)
+- [Container Validation](#container-validation)
+- [Network Connectivity](#network-connectivity)
+- [SQL Server Validation](#sql-server-validation)
+- [Python CDC Validation](#python-cdc-validation)
+- [Apache Spark Validation](#apache-spark-validation)
+- [Apache Iceberg Validation](#apache-iceberg-validation)
+- [RustFS Validation](#rustfs-validation)
+- [Polaris Authentication](#polaris-authentication)
+- [Polaris API Validation](#polaris-api-validation)
+- [End-to-End Validation](#end-to-end-validation)
+- [Troubleshooting](#troubleshooting)
+- [Security](#security)
 
-Container	Internal hostname	Port
-SQL Server	sql-cdc-lab	1433
-Spark	cdc-spark	7077, 8080, 4040
-Polaris	cdc-polaris	8181, 8182
-RustFS	cdc-rustfs	9000, 9001
+---
 
-Important: Containers communicate using Docker hostnames, not localhost.
+## Architecture
 
-For example:
+```mermaid
+flowchart TD
+    A[Source Applications] --> B[Microsoft SQL Server]
+    B --> C[Python CDC]
+    C --> D[CDC Events]
+    D --> E[Apache Spark]
+    E --> F[Apache Iceberg]
+    F --> G[Apache Polaris Catalog]
+    F --> H[RustFS S3 Storage]
 
-Spark to Polaris: http://cdc-polaris:8181
-Spark to RustFS: http://cdc-rustfs:9000
-Polaris to RustFS: http://cdc-rustfs:9000
-Windows to Polaris: http://localhost:8181
-Windows to RustFS: http://localhost:9000
-2. Project directory structure
+    G --> E
+    H --> E
+```
 
-Expected directory structure:
+### Data Pipeline
 
-text
-C:\WORK\datalab-dataforge
+1. SQL Server acts as the source database.
+2. Python captures database changes using CDC.
+3. CDC events are processed by Python.
+4. Apache Spark processes incoming data.
+5. Apache Iceberg manages lakehouse tables.
+6. Apache Polaris provides centralized catalog management.
+7. RustFS stores Iceberg data and metadata through its S3-compatible interface.
+
+---
+
+## Technology Stack
+
+| Component | Technology | Purpose |
+|---|---|---|
+| Source Database | SQL Server 2022 | Transactional database |
+| CDC | Python | Change data capture |
+| Processing | Apache Spark 3.5.9 | Data processing |
+| Table Format | Apache Iceberg 1.9.2 | Lakehouse table format |
+| Catalog | Apache Polaris | Iceberg REST catalog |
+| Object Storage | RustFS | S3-compatible storage |
+| Infrastructure | Docker Compose | Container management |
+
+---
+
+## Repository Structure
+
+```text
+datalab-dataforge/
 │
-├── docker
-│   │
+├── docker/
 │   ├── .env
+│   ├── .env.example
 │   │
-│   ├── spark
+│   ├── spark/
 │   │   └── docker-compose.yml
 │   │
-│   ├── rustFS
+│   ├── rustFS/
 │   │   └── docker-compose.yml
 │   │
-│   ├── polaris
-│   │   └── docker-compose.yml
-│   │
-│   └── sqlserver
+│   └── polaris/
 │       └── docker-compose.yml
 │
-├── python
-│   └── cdc
+├── python/
+│   ├── requirements.txt
+│   ├── config/
+│   ├── cdc/
+│   └── tests/
 │
-├── config
+├── sql/
+│   ├── schema/
+│   └── scripts/
 │
-├── scripts
+├── notebooks/
+├── tests/
+├── docs/
 │
-└── README.md
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
 
+---
 
-The directory names above describe the intended project organization. Use the actual Compose filenames in your repository if they differ.
+## Prerequisites
 
-3. Environment variables
+Install the following:
+
+- Docker Desktop
+- Docker Compose V2
+- Python 3.10+
+- Git
+- Visual Studio Code
+- SQL Server Management Studio (optional)
+
+Verify installations:
+
+```cmd
+docker --version
+docker compose version
+python --version
+git --version
+```
+
+---
+
+## Environment Configuration
 
 Navigate to the Docker directory:
 
-cmd
+```cmd
 cd C:\WORK\datalab-dataforge\docker
+```
 
+Create the environment file:
 
-Check the environment file:
+```cmd
+copy .env.example .env
+```
 
-cmd
-dir /a .env
+Configure the required variables.
 
+Example:
 
-Example .env configuration:
+```dotenv
+# SQL Server
+MSSQL_SA_PASSWORD=ChangeThisStrongPassword!
 
-env
-# SQL SERVER
-MSSQL_SA_PASSWORD=ChangeThis_StrongPassword123!
-
-# POLARIS
+# Polaris
 POLARIS_ROOT_CLIENT_ID=root
-POLARIS_ROOT_CLIENT_SECRET=ReplaceWithYourNewSecret
+POLARIS_ROOT_CLIENT_SECRET=ChangeThisPolarisSecret!
 
-# RUSTFS
+# RustFS
 RUSTFS_ACCESS_KEY=cdcadmin
-RUSTFS_SECRET_KEY=ReplaceWithYourNewRustFSSecret
+RUSTFS_SECRET_KEY=ChangeThisRustFSSecret!
 
+# Iceberg
+ICEBERG_WAREHOUSE=s3://lakehouse/warehouse
+AWS_REGION=us-east-1
+```
 
-Use the same RustFS credentials in every service that needs direct S3 access.
+Use the exact variable names referenced in your Docker Compose files.
 
-Security rules:
+Never commit `.env` to GitHub.
 
-Never commit .env to Git.
-Never print OAuth tokens or passwords in logs.
-Do not use root credentials for production Spark applications.
-Use dedicated principals and restricted permissions for production.
-4. Start Docker services
+---
 
-Run these commands from:
+## Docker Infrastructure
 
-text
-C:\WORK\datalab-dataforge\docker
+All infrastructure services should communicate through:
 
-4.1 Start SQL Server
-cmd
-docker compose --env-file .env -f sqlserver/docker-compose.yml up -d
+```text
+dataforge-net
+```
 
+### Start Apache Spark
 
-Check:
+From the Docker directory:
 
-cmd
-docker ps -a
-
-
-Check logs:
-
-cmd
-docker logs --tail 100 sql-cdc-lab
-
-
-Check port:
-
-cmd
-docker port sql-cdc-lab
-
-
-Expected:
-
-text
-1433/tcp -> 0.0.0.0:1433
-
-4.2 Start Polaris
-cmd
-docker compose --env-file .env -f polaris/docker-compose.yml up -d
-
-
-Check:
-
-cmd
-docker ps -a
-
-
-Check logs:
-
-cmd
-docker logs --tail 100 cdc-polaris
-
-
-Check health:
-
-cmd
-curl http://localhost:8182/q/health
-
-
-Expected:
-
-json
-{
-  "status": "UP"
-}
-
-4.3 Start RustFS
-cmd
-docker compose --env-file .env -f rustFS/docker-compose.yml up -d
-
-
-Check:
-
-cmd
-docker ps -a
-
-
-Check logs:
-
-cmd
-docker logs --tail 100 cdc-rustfs
-
-
-RustFS console:
-
-text
-http://localhost:9001
-
-
-S3 API:
-
-text
-http://localhost:9000
-
-
-Verify port mapping:
-
-cmd
-docker port cdc-rustfs
-
-4.4 Start Spark
-cmd
+```cmd
 docker compose --env-file .env -f spark/docker-compose.yml up -d
+```
 
+### Start RustFS
 
-Check:
+```cmd
+docker compose --env-file .env -f rustFS/docker-compose.yml up -d
+```
 
-cmd
+### Start Apache Polaris
+
+```cmd
+docker compose --env-file .env -f polaris/docker-compose.yml up -d
+```
+
+Start SQL Server using its configured Compose file.
+
+> Update Compose paths if your repository uses different filenames or directories.
+
+---
+
+## Container Validation
+
+List all containers:
+
+```cmd
 docker ps -a
-
-
-Check logs:
-
-cmd
-docker logs --tail 100 cdc-spark
-
-
-Spark Web UI:
-
-text
-http://localhost:8080
-
-
-Spark Application UI:
-
-text
-http://localhost:4040
-
-5. Verify Docker containers
-
-Run:
-
-cmd
-docker ps -a
-
+```
 
 Expected containers:
 
-text
-cdc-spark
-cdc-polaris
-cdc-rustfs
-sql-cdc-lab
+| Container | Service |
+|---|---|
+| sql-cdc-lab | SQL Server |
+| cdc-spark | Apache Spark |
+| cdc-polaris | Apache Polaris |
+| cdc-rustfs | RustFS |
 
+Check container status:
 
-Check Docker networks:
+```cmd
+docker inspect cdc-spark --format "{{.State.Status}}"
+docker inspect cdc-polaris --format "{{.State.Status}}"
+docker inspect cdc-rustfs --format "{{.State.Status}}"
+docker inspect sql-cdc-lab --format "{{.State.Status}}"
+```
 
-cmd
-docker network ls
+Check service logs:
 
+```cmd
+docker logs --tail 100 cdc-spark
+docker logs --tail 100 cdc-polaris
+docker logs --tail 100 cdc-rustfs
+docker logs --tail 100 sql-cdc-lab
+```
 
-Inspect the DataForge network:
+Check Polaris health:
 
-cmd
-docker network inspect dataforge-net
-
-
-Expected network:
-
-text
-Name: dataforge-net
-Driver: bridge
-Subnet: 172.18.0.0/16
-
-
-Check each container's network:
-
-cmd
-docker inspect cdc-spark --format "{{json .NetworkSettings.Networks}}"
-
-cmd
-docker inspect cdc-polaris --format "{{json .NetworkSettings.Networks}}"
-
-cmd
-docker inspect cdc-rustfs --format "{{json .NetworkSettings.Networks}}"
-
-cmd
-docker inspect sql-cdc-lab --format "{{json .NetworkSettings.Networks}}"
-
-
-All four should be connected to dataforge-net.
-
-6. Verify container-to-container connectivity
-6.1 Spark to Polaris
-cmd
-docker exec cdc-spark bash -c "echo > /dev/tcp/cdc-polaris/8181"
-
-
-No error means the TCP connection succeeded.
-
-6.2 Spark to RustFS
-cmd
-docker exec cdc-spark bash -c "echo > /dev/tcp/cdc-rustfs/9000"
-
-6.3 Polaris to RustFS
-cmd
-docker exec cdc-polaris bash -c "echo > /dev/tcp/cdc-rustfs/9000"
-
-6.4 Test Polaris from Windows
-cmd
-curl -i http://localhost:8181/api/catalog/v1/config
-
-
-Expected:
-
-text
-HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer
-
-
-This is expected because the request has no OAuth token.
-
-6.5 Test Polaris health
-cmd
+```cmd
 curl http://localhost:8182/q/health
-
-
-Expected:
-
-json
-{
-  "status": "UP"
-}
-
-6.6 Test RustFS endpoint
-cmd
-curl -I http://localhost:9000
-
-
-An HTTP response indicates that the endpoint is reachable. A 403 response can also occur because an unauthenticated S3 request is not authorized.
-
-7. Verify Spark installation
-
-Enter the Spark container:
-
-cmd
-docker exec -it cdc-spark bash
-
-
-Check Java:
-
-bash
-java -version
-
-
-Check Spark:
-
-bash
-/opt/spark/bin/spark-submit --version
-
-
-Check Scala:
-
-bash
-ls /opt/spark/jars/scala-library-*
-
-
-Expected:
-
-text
-scala-library-2.12.18.jar
-
-
-Check Spark user:
-
-bash
-id
-
-
-Expected:
-
-text
-uid=185(spark) gid=185(spark)
-
-
-Check Ivy directory:
-
-bash
-ls -ld /tmp/ivy
-
-
-The Spark user must be able to write to this directory.
-
-8. Configure Apache Iceberg
-
-The project uses:
-
-text
-Spark:   3.5.9
-Scala:   2.12
-Iceberg: 1.9.2
-
-
-The corresponding Maven dependencies are:
-
-text
-org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.9.2
-
-org.apache.iceberg:iceberg-aws-bundle:1.9.2
-
-
-Check the Spark defaults:
-
-cmd
-docker exec cdc-spark cat /opt/spark/conf/spark-defaults.conf
-
-
-Required configuration:
-
-properties
-spark.jars.packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.9.2,org.apache.iceberg:iceberg-aws-bundle:1.9.2
-
-spark.jars.ivy /tmp/ivy
-
-spark.sql.extensions org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-
-
-The Ivy cache is important because the container's default home directory may not be writable.
-
-Create the directory if needed:
-
-cmd
-docker exec -u 0 cdc-spark mkdir -p /tmp/ivy
-
-
-Set permissions:
-
-cmd
-docker exec -u 0 cdc-spark chmod -R 777 /tmp/ivy
-
-
-Restart Spark:
-
-cmd
-docker restart cdc-spark
-
-
-Start Spark Shell:
-
-cmd
-docker exec -it cdc-spark /opt/spark/bin/spark-shell
-
-
-Expected:
-
-text
-Welcome to
-Spark version 3.5.9
-
-Spark session available as 'spark'.
-
-8.1 Verify Iceberg dependencies
-
-During Spark Shell initialization, check for:
-
-text
-org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2
-
-org.apache.iceberg#iceberg-aws-bundle;1.9.2
-
-
-Check the JAR cache:
-
-cmd
-docker exec cdc-spark ls -lh /tmp/ivy/jars
-
-
-Both Iceberg dependencies should be available.
-
-Exit Spark Shell using:
-
-text
-:quit
-
-
-Do not use exit or quit as Scala expressions.
-
-9. Polaris architecture and API endpoints
-
-Polaris exposes two important APIs.
-
-Management API
-
-Base URL:
-
-text
-http://cdc-polaris:8181/api/management/v1
-
-
-Windows URL:
-
-text
-http://localhost:8181/api/management/v1
-
-
-Used for:
-
-Creating catalogs
-Listing catalogs
-Creating principals
-Creating principal roles
-Creating catalog roles
-Granting catalog privileges
-Iceberg REST Catalog API
-
-Base URL:
-
-text
-http://cdc-polaris:8181/api/catalog/v1
-
-
-Used for:
-
-Catalog configuration
-Namespace creation
-Namespace discovery
-Table creation
-Table discovery
-Iceberg metadata operations
-Polaris health API
-text
-http://cdc-polaris:8182/q/health
-
-OpenAPI endpoint
-text
-http://cdc-polaris:8181/q/openapi
-
-
-The OpenAPI endpoint can be used to inspect the API operations exposed by the running Polaris version.
-
-10. Generate a Polaris OAuth access token
-
-Polaris requires OAuth2 bearer authentication.
-
-The root principal uses:
-
-text
-Client ID: root
-Client Secret: POLARIS_ROOT_CLIENT_SECRET
-
-
-The grant type is:
-
-text
-client_credentials
-
-
-The scope is:
-
-text
-PRINCIPAL_ROLE:ALL
-
-10.1 Generate token from Windows CMD
-
-First, navigate to the Docker directory:
-
-cmd
-cd C:\WORK\datalab-dataforge\docker
-
-
-Load the secret from .env:
-
-cmd
-for /f "tokens=1,* delims==" %A in ('findstr "^POLARIS_ROOT_CLIENT_SECRET=" .env') do set "POLARIS_SECRET=%B"
-
-
-Generate the token:
-
-cmd
-curl -s -X POST "http://localhost:8181/api/catalog/v1/oauth/tokens" -H "Content-Type: application/x-www-form-urlencoded" -d "grant_type=client_credentials&client_id=root&client_secret=%POLARIS_SECRET%&scope=PRINCIPAL_ROLE:ALL"
-
+```
 
 Expected response:
 
-json
+```json
 {
-  "access_token": "<ACCESS_TOKEN>",
+  "status": "UP",
+  "checks": [
+    {
+      "name": "Database connections health check",
+      "status": "UP"
+    }
+  ]
+}
+```
+
+---
+
+## Network Connectivity
+
+Inspect Docker network:
+
+```cmd
+docker network inspect dataforge-net
+```
+
+Verify Spark:
+
+```cmd
+docker inspect cdc-spark --format "{{json .NetworkSettings.Networks}}"
+```
+
+Verify Polaris:
+
+```cmd
+docker inspect cdc-polaris --format "{{json .NetworkSettings.Networks}}"
+```
+
+Verify RustFS:
+
+```cmd
+docker inspect cdc-rustfs --format "{{json .NetworkSettings.Networks}}"
+```
+
+### Test Spark to Polaris
+
+```cmd
+docker exec cdc-spark bash -c "echo > /dev/tcp/cdc-polaris/8181"
+```
+
+### Test Spark to RustFS
+
+```cmd
+docker exec cdc-spark bash -c "echo > /dev/tcp/cdc-rustfs/9000"
+```
+
+### Test Polaris to RustFS
+
+```cmd
+docker exec cdc-polaris bash -c "echo > /dev/tcp/cdc-rustfs/9000"
+```
+
+Successful execution without connection errors indicates TCP connectivity.
+
+---
+
+## SQL Server Validation
+
+Enter SQL Server:
+
+```cmd
+docker exec -it sql-cdc-lab bash
+```
+
+Validate SQL Server:
+
+```bash
+sqlcmd -S localhost -U sa -P "YOUR_PASSWORD" -C -Q "SELECT @@VERSION;"
+```
+
+Check CDC database configuration:
+
+```sql
+SELECT
+    name,
+    is_cdc_enabled
+FROM sys.databases;
+```
+
+Check CDC tables:
+
+```sql
+SELECT *
+FROM cdc.change_tables;
+```
+
+Validate that CDC is enabled for the required database and source tables.
+
+---
+
+## Python CDC Validation
+
+Create a Python virtual environment:
+
+```cmd
+python -m venv .venv
+```
+
+Activate:
+
+```cmd
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```cmd
+pip install -r requirements.txt
+```
+
+Validate Python:
+
+```cmd
+python --version
+pip list
+```
+
+Run the CDC application:
+
+```cmd
+python -m cdc.main
+```
+
+Replace the module path with your actual application entry point.
+
+Validate:
+
+- SQL Server connection.
+- CDC change detection.
+- Python event processing.
+- Successful record extraction.
+- Error-free execution.
+
+---
+
+## Apache Spark Validation
+
+Enter Spark container:
+
+```cmd
+docker exec -it cdc-spark bash
+```
+
+Check Spark version:
+
+```bash
+/opt/spark/bin/spark-submit --version
+```
+
+Check Scala version:
+
+```bash
+ls /opt/spark/jars/scala-library-*
+```
+
+Expected:
+
+```text
+scala-library-2.12.18.jar
+```
+
+Check Ivy dependencies:
+
+```bash
+ls -lh /tmp/ivy/jars/
+```
+
+Start Spark Shell:
+
+```bash
+/opt/spark/bin/spark-shell
+```
+
+Validate Spark:
+
+```scala
+spark.version
+```
+
+Expected:
+
+```text
+3.5.9
+```
+
+Exit Spark Shell:
+
+```text
+:quit
+```
+
+Spark Web UI:
+
+```text
+http://localhost:4040
+```
+
+---
+
+## Apache Iceberg Validation
+
+Check Spark configuration:
+
+```cmd
+docker exec cdc-spark cat /opt/spark/conf/spark-defaults.conf
+```
+
+Expected configuration:
+
+```properties
+spark.jars.packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.9.2,org.apache.iceberg:iceberg-aws-bundle:1.9.2
+
+spark.sql.extensions org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+
+spark.jars.ivy /tmp/ivy
+```
+
+Verify Iceberg dependencies:
+
+```cmd
+docker exec cdc-spark ls /tmp/ivy/jars/
+```
+
+Start Spark Shell:
+
+```cmd
+docker exec -it cdc-spark /opt/spark/bin/spark-shell
+```
+
+Validate Iceberg extension:
+
+```scala
+spark.conf.get("spark.sql.extensions")
+```
+
+Expected:
+
+```text
+org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+```
+
+The extension configuration confirms that Spark has the Iceberg extension configured. Actual catalog and table operations must also be tested.
+
+---
+
+## RustFS Validation
+
+Check container:
+
+```cmd
+docker ps --filter name=cdc-rustfs
+```
+
+Check port mappings:
+
+```cmd
+docker port cdc-rustfs
+```
+
+Expected ports:
+
+| Port | Service |
+|---|---|
+| 9000 | S3 API |
+| 9001 | Management Console |
+
+Check storage:
+
+```cmd
+docker exec cdc-rustfs sh -c "ls -la /data"
+```
+
+Expected directory:
+
+```text
+/data/lakehouse
+```
+
+RustFS Console:
+
+```text
+http://localhost:9001
+```
+
+S3 endpoints:
+
+**Internal Docker endpoint:**
+
+```text
+http://cdc-rustfs:9000
+```
+
+**External host endpoint:**
+
+```text
+http://localhost:9000
+```
+
+Containers on `dataforge-net` should use the internal endpoint.
+
+---
+
+## Polaris Authentication
+
+Apache Polaris uses OAuth 2.0 client credentials for authentication.
+
+### Generate OAuth Token from Windows CMD
+
+Navigate to the Docker directory:
+
+```cmd
+cd C:\WORK\datalab-dataforge\docker
+```
+
+Load Polaris secret from `.env`:
+
+```cmd
+for /f "tokens=1,* delims==" %A in ('findstr "^POLARIS_ROOT_CLIENT_SECRET=" .env') do set "POLARIS_SECRET=%B"
+```
+
+Generate token:
+
+```cmd
+curl -s -X POST "http://localhost:8181/api/catalog/v1/oauth/tokens" -H "Content-Type: application/x-www-form-urlencoded" -d "grant_type=client_credentials&client_id=root&client_secret=%POLARIS_SECRET%&scope=PRINCIPAL_ROLE:ALL"
+```
+
+Expected response:
+
+```json
+{
+  "access_token": "YOUR_ACCESS_TOKEN",
   "token_type": "bearer",
-  "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
   "expires_in": 3600
 }
+```
 
+Clear the secret:
 
-Never share the actual access token.
+```cmd
+set POLARIS_SECRET=
+```
 
-10.2 Generate token from inside Spark
+### Generate OAuth Token from Spark Container
 
-Enter the container:
+Enter Spark:
 
-cmd
+```cmd
 docker exec -it cdc-spark bash
+```
 
+Run:
 
-Use:
-
-bash
+```bash
 read -s -p "Polaris client secret: " SECRET
 echo
 
-
-Generate the token:
-
-bash
 TOKEN=$(curl -s -X POST \
   http://cdc-polaris:8181/api/catalog/v1/oauth/tokens \
   -H "Content-Type: application/x-www-form-urlencoded" \
@@ -657,133 +632,62 @@ TOKEN=$(curl -s -X POST \
   --data-urlencode "scope=PRINCIPAL_ROLE:ALL" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 
-
-Remove the secret from the shell variable:
-
-bash
 unset SECRET
 
-
-Validate token:
-
-bash
 test -n "$TOKEN" && echo "OAuth token obtained"
+```
 
+The token is stored in the current shell session.
 
-Expected:
+---
 
-text
-OAuth token obtained
+## Polaris API Validation
 
+### 1. Validate Catalog Configuration API
 
-The token is valid for approximately one hour according to the returned expires_in value. Generate a new token when it expires.
-
-11. Validate Polaris APIs
-
-All the following commands run inside the Spark container after generating TOKEN.
-
-11.1 Validate health API
-bash
-curl -s http://cdc-polaris:8182/q/health
-
-
-Expected:
-
-json
-{
-  "status": "UP"
-}
-
-11.2 Validate Iceberg catalog configuration endpoint
-bash
+```bash
 curl -i \
   -H "Authorization: Bearer $TOKEN" \
+  -H "Polaris-Realm: POLARIS" \
   http://cdc-polaris:8181/api/catalog/v1/config
+```
 
+Expected:
 
-This request checks authentication and endpoint routing. The configuration endpoint may require a warehouse parameter in your Polaris version.
+```text
+HTTP/1.1 200 OK
+```
 
-For the actual lakehouse catalog:
+### 2. Validate Polaris Management API
 
-bash
-curl -i \
-  -H "Authorization: Bearer $TOKEN" \
-  "http://cdc-polaris:8181/api/catalog/v1/config?warehouse=lakehouse"
-
-
-Before creating the catalog, an error here can be expected.
-
-11.3 Validate Management API
-bash
+```bash
 curl -i \
   -H "Authorization: Bearer $TOKEN" \
   -H "Polaris-Realm: POLARIS" \
   http://cdc-polaris:8181/api/management/v1/catalogs
+```
 
+Expected when no catalogs exist:
 
-Your previous result:
-
-json
+```json
 {
   "catalogs": []
 }
+```
 
+HTTP 200 confirms that the authenticated management API is accessible.
 
-means:
+### 3. Validate Catalog Creation Configuration
 
-OAuth authentication succeeded.
-The Management API is reachable.
-No catalog has been registered yet.
-11.4 Validate OpenAPI
-bash
-curl -s \
-  http://cdc-polaris:8181/q/openapi \
-  -o /tmp/polaris-openapi.json
+Inspect catalog configuration:
 
+```cmd
+docker exec cdc-spark cat /opt/spark/conf/spark-defaults.conf
+```
 
-List API paths:
+Example Polaris catalog creation configuration:
 
-bash
-python3 -c "import json; d=json.load(open('/tmp/polaris-openapi.json')); print('\n'.join(d.get('paths',{})))"
-
-
-This is useful when the API changes between Polaris versions.
-
-12. Create the Iceberg catalog in Polaris
-
-The target catalog name is:
-
-text
-lakehouse
-
-
-Its default warehouse location is:
-
-text
-s3://lakehouse/warehouse
-
-
-RustFS bucket:
-
-text
-lakehouse
-
-
-Polaris storage endpoints:
-
-text
-External:
-http://localhost:9000
-
-Internal:
-http://cdc-rustfs:9000
-
-12.1 Create catalog JSON
-
-Inside the Spark container:
-
-bash
-cat > /tmp/create-lakehouse.json <<'EOF'
+```json
 {
   "catalog": {
     "name": "lakehouse",
@@ -804,605 +708,173 @@ cat > /tmp/create-lakehouse.json <<'EOF'
     }
   }
 }
-EOF
+```
 
+A successful OAuth token and HTTP 200 response do not automatically mean that the lakehouse catalog exists.
 
-Validate JSON:
+The catalog must be created through the appropriate Polaris management API.
 
-bash
-python3 -m json.tool /tmp/create-lakehouse.json
+---
 
-12.2 Create catalog using Management API
-bash
-curl -i -X POST \
-  http://cdc-polaris:8181/api/management/v1/catalogs \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Polaris-Realm: POLARIS" \
-  -H "Content-Type: application/json" \
-  --data-binary @/tmp/create-lakehouse.json
+## End-to-End Validation
 
+Use the following checklist to validate the complete platform.
 
-A successful creation should return an HTTP success status.
+| No. | Component | Validation |
+|---|---|---|
+| 1 | Docker | All containers running |
+| 2 | Network | All containers attached to dataforge-net |
+| 3 | SQL Server | Database accessible |
+| 4 | Python CDC | Changes captured |
+| 5 | Spark | Spark session initialized |
+| 6 | Iceberg | Dependencies loaded |
+| 7 | RustFS | S3 endpoint accessible |
+| 8 | Polaris | OAuth token generated |
+| 9 | Polaris API | HTTP 200 response |
+| 10 | Catalog | Lakehouse catalog created |
+| 11 | Iceberg | Table creation successful |
+| 12 | Storage | Data and metadata persisted in RustFS |
 
-Storage configuration note: This JSON carries forward the S3 endpoint and location settings from the DataForge configuration you supplied. The running Polaris version and RustFS authentication mode must also support the chosen storage credentials and STS behavior. A successful catalog creation alone does not prove that Spark can write objects. If the API rejects the payload, inspect /q/openapi and the Polaris logs rather than guessing field names.
+### Final Integration Test
 
-12.3 List catalogs
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Polaris-Realm: POLARIS" \
-  http://cdc-polaris:8181/api/management/v1/catalogs \
-  | python3 -m json.tool
+The platform is fully validated when:
 
+- SQL Server CDC changes are captured.
+- Python processes the CDC records.
+- Spark reads and processes the data.
+- Polaris successfully registers the Iceberg catalog.
+- Spark creates and writes Iceberg tables.
+- RustFS stores Iceberg data and metadata.
+- Spark successfully reads the stored Iceberg tables.
 
-Expected catalog:
+---
 
-json
+## Troubleshooting
+
+### Empty Compose File
+
+Error:
+
+```text
+empty compose file
+```
+
+Solution:
+
+```cmd
+docker compose -f spark/docker-compose.yml config
+```
+
+### Spark Ivy Permission Error
+
+Error:
+
+```text
+FileNotFoundException: /nonexistent/.ivy2/cache
+```
+
+Solution:
+
+Configure a writable Ivy directory:
+
+```properties
+spark.jars.ivy /tmp/ivy
+```
+
+### Polaris Unauthorized Client
+
+Error:
+
+```json
 {
-  "catalogs": [
-    {
-      "name": "lakehouse"
-    }
-  ]
+  "error": "unauthorized_client",
+  "error_description": "The client is not authorized"
 }
+```
 
+Check:
 
-The actual response may include additional fields.
+- Polaris client ID.
+- Polaris client secret.
+- OAuth grant type.
+- Requested scope.
+- Running container environment configuration.
 
-12.4 Check catalog configuration
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  "http://cdc-polaris:8181/api/catalog/v1/config?warehouse=lakehouse" \
-  | python3 -m json.tool
+### Polaris Empty Catalog List
 
+Response:
 
-This verifies that the Iceberg REST catalog recognizes the warehouse.
+```json
+{
+  "catalogs": []
+}
+```
 
-13. RustFS storage validation
+This means the authenticated API returned successfully, but no catalogs are registered for the authenticated principal.
 
-RustFS provides S3-compatible object storage.
+Create the catalog before testing Iceberg table operations.
 
-Endpoints:
+### RustFS Connectivity Error
 
-text
-S3 API:  http://localhost:9000
-Console: http://localhost:9001
+Check:
 
+```cmd
+docker logs cdc-rustfs
+```
 
-Inside Docker:
+Test:
 
-text
-http://cdc-rustfs:9000
-
-13.1 Inspect RustFS environment
-
-From Windows:
-
-cmd
-docker inspect cdc-rustfs --format "{{range .Config.Env}}{{println .}}{{end}}"
-
-
-Confirm:
-
-text
-RUSTFS_ACCESS_KEY
-RUSTFS_SECRET_KEY
-RUSTFS_VOLUMES
-
-
-Do not publish the values.
-
-13.2 Check RustFS data directory
-cmd
-docker exec cdc-rustfs sh -c "ls -la /data"
-
-13.3 Verify the lakehouse bucket
-
-Open:
-
-text
-http://localhost:9001
-
-
-Log in using the configured RustFS credentials.
-
-Verify that the lakehouse bucket exists.
-
-If it does not exist, create it through the RustFS console.
-
-13.4 Check Spark-to-RustFS TCP connectivity
-cmd
+```cmd
 docker exec cdc-spark bash -c "echo > /dev/tcp/cdc-rustfs/9000"
+```
 
-13.5 Check Polaris-to-RustFS TCP connectivity
-cmd
-docker exec cdc-polaris bash -c "echo > /dev/tcp/cdc-rustfs/9000"
+---
 
+## Security Best Practices
 
-TCP connectivity is not equivalent to successful S3 authentication. The actual Iceberg write test in Section 16 is the final storage verification.
+- Never commit `.env` files.
+- Never publish OAuth tokens.
+- Use strong database passwords.
+- Use separate Polaris and RustFS credentials.
+- Rotate credentials periodically.
+- Restrict external storage access.
+- Apply least-privilege permissions.
+- Use TLS for production deployments.
+- Use a secrets manager for production credentials.
 
-14. Configure Spark to use Polaris
+---
 
-Spark must use the Iceberg REST catalog implementation.
+## Future Enhancements
 
-The required catalog properties are:
+- Automated CDC ingestion.
+- Spark Structured Streaming.
+- Iceberg incremental processing.
+- Automated Polaris catalog provisioning.
+- RustFS bucket management.
+- Data quality validation.
+- Schema evolution.
+- Data lineage.
+- Monitoring and observability.
+- Automated integration testing.
+- CI/CD pipeline integration.
 
-properties
-spark.sql.catalog.polaris=org.apache.iceberg.spark.SparkCatalog
+---
 
-spark.sql.catalog.polaris.type=rest
+## License
 
-spark.sql.catalog.polaris.uri=http://cdc-polaris:8181/api/catalog
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
 
-spark.sql.catalog.polaris.warehouse=lakehouse
+## Author
 
-spark.sql.catalog.polaris.scope=PRINCIPAL_ROLE:ALL
+**DataLab DataForge**
 
+GitHub Repository:
 
-Also configure the realm header:
+https://github.com/ishantkul86/datalab-dataforge
 
-properties
-spark.sql.catalog.polaris.header.Polaris-Realm=POLARIS
+---
 
+**DataLab DataForge**
 
-For OAuth, configure the client credentials:
-
-properties
-spark.sql.catalog.polaris.credential=root:YOUR_POLARIS_SECRET
-
-
-For local testing only, this uses the root principal. Replace it with a dedicated Spark principal before production.
-
-Important: Do not put real secrets into a committed spark-defaults.conf. Pass them securely at launch time or use a secret-management mechanism.
-
-15. Configure Spark to access RustFS
-
-Spark needs an S3-compatible filesystem implementation.
-
-The Iceberg AWS bundle already provides the AWS-related dependencies.
-
-For static S3 credentials, the relevant Spark settings are:
-
-properties
-spark.sql.catalog.polaris.s3.endpoint=http://cdc-rustfs:9000
-
-spark.sql.catalog.polaris.s3.path-style-access=true
-
-spark.sql.catalog.polaris.s3.region=us-east-1
-
-spark.sql.catalog.polaris.s3.access-key-id=YOUR_RUSTFS_ACCESS_KEY
-
-spark.sql.catalog.polaris.s3.secret-access-key=YOUR_RUSTFS_SECRET_KEY
-
-
-These settings describe the direct/static-credential approach. Use them only when the Polaris catalog is configured for the matching no-STS storage mode.
-
-There are two supported integration approaches:
-
-Approach A — STS credential vending
-
-Polaris obtains temporary storage credentials from RustFS.
-Polaris passes restricted credentials to Spark.
-Spark uses the vended credentials.
-Spark does not need permanent RustFS credentials.
-
-Approach B — Static credentials
-
-Spark authenticates directly to RustFS using S3 access keys.
-The Polaris catalog must be configured for storage without credential vending.
-Spark must not request vended credentials for that catalog.
-
-Do not combine the two approaches without configuring the catalog accordingly.
-
-For DataForge, first verify which mode your Polaris/RustFS configuration supports. The official Apache Polaris S3-compatible guide documents both modes.
-
-16. End-to-end Iceberg test using Spark
-
-This is the most important integration test.
-
-The goal is to:
-
-Authenticate with Polaris.
-Connect to the lakehouse catalog.
-Create an Iceberg namespace.
-Create an Iceberg table.
-Insert records.
-Read records.
-Verify files in RustFS.
-16.1 Start Spark Shell with Polaris configuration
-
-From Windows:
-
-cmd
-docker exec -it cdc-spark bash
-
-
-Inside the container, request the secret:
-
-bash
-read -s -p "Polaris root secret: " SECRET
-echo
-
-
-Launch Spark Shell:
-
-bash
-/opt/spark/bin/spark-shell \
-  --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
-  --conf spark.sql.catalog.polaris=org.apache.iceberg.spark.SparkCatalog \
-  --conf spark.sql.catalog.polaris.type=rest \
-  --conf spark.sql.catalog.polaris.uri=http://cdc-polaris:8181/api/catalog \
-  --conf spark.sql.catalog.polaris.warehouse=lakehouse \
-  --conf spark.sql.catalog.polaris.scope=PRINCIPAL_ROLE:ALL \
-  --conf spark.sql.catalog.polaris.header.Polaris-Realm=POLARIS \
-  --conf spark.sql.catalog.polaris.credential="root:${SECRET}" \
-  --conf spark.sql.catalog.polaris.token-refresh-enabled=false
-
-
-Unset the secret after Spark Shell has started:
-
-bash
-unset SECRET
-
-
-This command is the basic REST catalog connection test. If your catalog uses STS, configure the vended-credentials header as documented by Polaris. If it uses static credentials, pass the matching RustFS S3 properties as additional --conf arguments.
-
-16.2 Verify Spark SQL
-
-Inside Spark Shell:
-
-scala
-spark.version
-
-
-Expected:
-
-text
-3.5.9
-
-
-Check the Iceberg extension:
-
-scala
-spark.conf.get("spark.sql.extensions")
-
-
-Expected:
-
-text
-org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-
-16.3 List catalogs
-scala
-spark.sql("SHOW CATALOGS").show(false)
-
-
-Expected:
-
-text
-polaris
-spark_catalog
-
-16.4 Select Polaris
-scala
-spark.sql("USE polaris")
-
-16.5 Create namespace
-scala
-spark.sql("CREATE NAMESPACE IF NOT EXISTS lakehouse_test")
-
-
-List namespaces:
-
-scala
-spark.sql("SHOW NAMESPACES IN polaris").show(false)
-
-16.6 Create Iceberg table
-scala
-spark.sql("""
-CREATE TABLE IF NOT EXISTS polaris.lakehouse_test.customer_events (
-    event_id BIGINT,
-    customer_name STRING,
-    event_type STRING,
-    event_timestamp TIMESTAMP
-)
-USING iceberg
-""")
-
-16.7 Insert test data
-scala
-spark.sql("""
-INSERT INTO polaris.lakehouse_test.customer_events
-VALUES
-(1, 'Alice', 'INSERT', current_timestamp()),
-(2, 'Bob', 'INSERT', current_timestamp()),
-(3, 'Charlie', 'UPDATE', current_timestamp())
-""")
-
-16.8 Read the table
-scala
-spark.sql("""
-SELECT *
-FROM polaris.lakehouse_test.customer_events
-""").show(false)
-
-
-Expected:
-
-text
-+--------+-------------+----------+-------------------+
-|event_id|customer_name|event_type|event_timestamp    |
-+--------+-------------+----------+-------------------+
-|1       |Alice        |INSERT    |...                |
-|2       |Bob          |INSERT    |...                |
-|3       |Charlie      |UPDATE    |...                |
-+--------+-------------+----------+-------------------+
-
-16.9 Validate table metadata
-scala
-spark.sql("""
-DESCRIBE EXTENDED polaris.lakehouse_test.customer_events
-""").show(100, false)
-
-16.10 Validate Iceberg snapshots
-scala
-spark.sql("""
-SELECT *
-FROM polaris.lakehouse_test.customer_events.snapshots
-""").show(false)
-
-
-A successful insert should produce an Iceberg snapshot.
-
-16.11 Validate Iceberg files
-
-Open RustFS:
-
-text
-http://localhost:9001
-
-
-Navigate to:
-
-text
-lakehouse/
-    warehouse/
-        lakehouse_test/
-            customer_events/
-                data/
-                metadata/
-
-
-The exact folder hierarchy depends on the catalog's configured base location.
-
-Look for:
-
-text
-metadata/
-    v1.metadata.json
-    version-hint.text
-    snap-....avro
-
-data/
-    *.parquet
-
-
-The exact filenames and metadata version depend on the commits.
-
-Success condition: The table can be queried through Spark, and the corresponding Iceberg metadata and Parquet objects are present in RustFS.
-
-17. Validate Polaris APIs after creating the table
-
-Generate a fresh token if necessary.
-
-List catalogs:
-
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Polaris-Realm: POLARIS" \
-  http://cdc-polaris:8181/api/management/v1/catalogs
-
-
-Get catalog configuration:
-
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  "http://cdc-polaris:8181/api/catalog/v1/config?warehouse=lakehouse"
-
-
-List namespaces:
-
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  http://cdc-polaris:8181/api/catalog/v1/lakehouse/namespaces
-
-
-List tables in the namespace:
-
-bash
-curl -s \
-  -H "Authorization: Bearer $TOKEN" \
-  http://cdc-polaris:8181/api/catalog/v1/lakehouse/namespaces/lakehouse_test/tables
-
-
-These calls validate the Iceberg REST API, not just the management API.
-
-18. SQL Server connectivity test from Python
-
-Python will act as the CDC ingestion layer between SQL Server and Spark.
-
-Check the SQL Server container:
-
-cmd
-docker logs --tail 100 sql-cdc-lab
-
-
-Check its port:
-
-cmd
-docker port sql-cdc-lab
-
-
-Install the Python SQL Server driver in the Python environment:
-
-cmd
-pip install pyodbc
-
-
-Install Microsoft ODBC Driver 18 for SQL Server on the machine running Python if it is not already installed.
-
-Example connectivity test:
-
-python
-import pyodbc
-import os
-
-connection_string = (
-    "DRIVER={ODBC Driver 18 for SQL Server};"
-    "SERVER=localhost,1433;"
-    "DATABASE=master;"
-    f"UID=sa;"
-    f"PWD={os.environ['MSSQL_SA_PASSWORD']};"
-    "Encrypt=yes;"
-    "TrustServerCertificate=yes;"
-)
-
-connection = pyodbc.connect(connection_string)
-
-cursor = connection.cursor()
-
-cursor.execute("SELECT @@VERSION")
-
-print(cursor.fetchone()[0])
-
-connection.close()
-
-
-Run:
-
-cmd
-python test_sqlserver.py
-
-
-Expected: SQL Server version information.
-
-If Python runs inside Docker on dataforge-net, use:
-
-text
-SERVER=sql-cdc-lab,1433
-
-
-instead of localhost.
-
-19. Docker troubleshooting commands
-List containers
-cmd
-docker ps -a
-
-Inspect Spark logs
-cmd
-docker logs -f cdc-spark
-
-Inspect Polaris logs
-cmd
-docker logs -f cdc-polaris
-
-Inspect RustFS logs
-cmd
-docker logs -f cdc-rustfs
-
-Inspect SQL Server logs
-cmd
-docker logs -f sql-cdc-lab
-
-Restart Spark
-cmd
-docker restart cdc-spark
-
-Restart Polaris
-cmd
-docker restart cdc-polaris
-
-Restart RustFS
-cmd
-docker restart cdc-rustfs
-
-Check Compose projects
-cmd
-docker compose ls
-
-Check container resource usage
-cmd
-docker stats
-
-Inspect network
-cmd
-docker network inspect dataforge-net
-
-Check Spark Ivy cache
-cmd
-docker exec cdc-spark ls -lh /tmp/ivy/jars
-
-20. Common problems and solutions
-Error	Likely reason	Solution
-empty compose file	Wrong directory or empty Compose file	Check the correct -f path
-Docker Compose displays usage	Missing command such as up -d	Add up -d
-401 Unauthorized	Missing or invalid OAuth token	Generate a fresh token
-405 Method Not Allowed	Incorrect HTTP method	Use POST for token generation
-unauthorized_client	Incorrect client credentials	Check client ID and secret
-catalogs: []	No catalog registered	Create the catalog
-Could not resolve host	Running curl on Windows using a Docker hostname	Use localhost on Windows
-/nonexistent/.ivy2/cache	Invalid Ivy cache directory	Set spark.jars.ivy /tmp/ivy
-FileNotFoundException in Ivy	Cache directory not writable	Fix directory permissions
-Spark cannot load Iceberg classes	Incorrect Maven dependency or version	Verify Spark, Scala and Iceberg compatibility
-RustFS connection refused	Container or port unavailable	Inspect RustFS logs and network
-S3 Access Denied	Incorrect credentials or permissions	Verify RustFS credentials and bucket access
-Catalog creation fails	Invalid storage configuration	Inspect Polaris OpenAPI and logs
-Iceberg table creation fails	Catalog authorization or storage issue	Check principal grants and storage mode
-
-21. Final architecture milestone
-
-The final integration test should demonstrate:
-
-text
-SQL SERVER
-    |
-    | Transaction changes
-    v
-PYTHON CDC
-    |
-    | Incremental records
-    v
-APACHE SPARK 3.5.9
-    |
-    | Iceberg operations
-    v
-APACHE POLARIS
-    |
-    | REST catalog
-    v
-RUSTFS
-    |
-    | Parquet + Metadata
-    v
-ICEBERG LAKEHOUSE
-
-
-Definition of Done:
-
-A record inserted or updated in SQL Server is captured by Python, processed by Spark, committed to an Iceberg table through Polaris, and physically persisted in RustFS.
-
-23. Official documentation
-Apache Polaris REST API: https://polaris.apache.org/guides/rest-api/
-Apache Polaris S3-compatible storage: https://polaris.apache.org/guides/s3-compatible/
-Apache Polaris Spark integration: https://polaris.apache.org/in-dev/unreleased/getting-started/using-polaris/
-Apache Iceberg documentation: https://iceberg.apache.org/docs/latest/
-Apache Spark documentation: https://spark.apache.org/docs/3.5.9/
-RustFS documentation: https://docs.rustfs.com/
-Docker Compose documentation: https://docs.docker.com/compose/
-
-End of DataForge Infrastructure and Iceberg Integration Guide.
+*Building a modern, scalable, open lakehouse data engineering platform.*
