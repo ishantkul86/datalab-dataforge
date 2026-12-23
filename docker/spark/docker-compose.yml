@@ -14,10 +14,17 @@ services:
     environment:
       PYSPARK_PYTHON: python3
       PYSPARK_DRIVER_PYTHON: python3
+      HOME: /tmp
+      SPARK_LOCAL_DIRS: /tmp/spark-local
 
     volumes:
       - ../../processing/spark:/opt/spark-apps
       - ../../storage:/opt/spark-storage
+      - C:/WORK/datalab-dataforge/data/cdc_staging:/opt/dataforge/cdc_staging
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+      - ./ivy-cache:/tmp/ivy
+      - ../polaris/catalog:/opt/polaris/catalog:ro   
+
 
     networks:
       - dataforge-net
@@ -27,4 +34,3 @@ services:
 networks:
   dataforge-net:
     external: true
-

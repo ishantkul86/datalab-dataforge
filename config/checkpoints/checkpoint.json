@@ -1,0 +1,11 @@
+{
+    "tables": {
+        "dbo.Employees": {
+            "capture_instance": "dbo_Employees",
+            "last_processed_lsn": "0000002e000010580003",
+            "last_batch_id": "2657211fdad743568039",
+            "last_updated_at": "2026-12-23T11:37:19.004261+00:00",
+            "status": "SUCCESS"
+        }
+    }
+}

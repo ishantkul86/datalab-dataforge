@@ -2,3 +2,122 @@
 .env.*
 !.env.example
 __pycache__
+
+
+============================================================
+DataLab DataForge
+Industry-Standard Git Ignore
+Python | Docker | Spark | Iceberg | Polaris | RustFS | SQL
+============================================================
+------------------------------------------------------------
+1. Environment Variables & Secrets
+------------------------------------------------------------
+
+.env .env.* !.env.example !.env.template secrets/ credentials/ .aws/ *.pem *.key *.p12 *.pfx *.jks *.keystore *.crt *.cer *.secret *.token
+
+------------------------------------------------------------
+2. Python
+------------------------------------------------------------
+
+pycache/ *.py[cod] *$py.class *.so .Python venv/ .venv/ env/ ENV/ .python-version pip-wheel-metadata/ *.egg *.whl *.egg-info/ build/ dist/ .eggs/
+
+Python testing and quality tools
+
+.pytest_cache/ .mypy_cache/ .ruff_cache/ .tox/ .nox/ .coverage .coverage.* htmlcov/ coverage.xml nosetests.xml test-results/
+
+------------------------------------------------------------
+3. Jupyter
+------------------------------------------------------------
+
+.ipynb_checkpoints/ profile_default/ ipython_config.py
+
+------------------------------------------------------------
+4. Docker & Container Runtime
+------------------------------------------------------------
+
+docker-data/ docker-volumes/ docker-storage/ container-data/ volumes/ runtime-data/ *.pid
+
+Local Compose overrides
+
+docker-compose.override.yml docker-compose.local.yml compose.override.yaml compose.local.yaml
+
+------------------------------------------------------------
+5. Apache Spark
+------------------------------------------------------------
+
+spark-warehouse/ metastore_db/ derby.log ivy/ .ivy2/ artifacts/ work/ *.class *.jar *.hprof
+
+------------------------------------------------------------
+6. Apache Iceberg
+------------------------------------------------------------
+Ignore local test warehouse only.
+Do not ignore Iceberg metadata or table data in Git
+if these are intentionally maintained as test fixtures.
+
+iceberg-warehouse/ iceberg-test-data/ warehouse-local/
+
+------------------------------------------------------------
+7. Apache Polaris
+------------------------------------------------------------
+
+polaris-data/ polaris-logs/ polaris-local/ polaris-secrets/
+
+------------------------------------------------------------
+8. RustFS / S3 Object Storage
+------------------------------------------------------------
+
+rustfs-data/ rustfs-storage/ rustfs-logs/ s3-local/ object-storage/
+
+------------------------------------------------------------
+9. Microsoft SQL Server
+------------------------------------------------------------
+
+*.mdf *.ldf *.ndf *.bak *.trn *.ldf *.mdmp
+
+------------------------------------------------------------
+10. Logs
+------------------------------------------------------------
+
+*.log *.out *.err logs/ log/ spark-logs/ application-logs/
+
+------------------------------------------------------------
+11. Temporary & Runtime Files
+------------------------------------------------------------
+
+tmp/ temp/ .cache/ *.tmp *.temp *.swp *.swo *.orig *.rej .DS_Store Thumbs.db desktop.ini
+
+------------------------------------------------------------
+12. IDEs & Editors
+------------------------------------------------------------
+
+.vscode/ .idea/ *.iml *.sublime-workspace *.sublime-project
+
+------------------------------------------------------------
+13. Windows
+------------------------------------------------------------
+
+$RECYCLE.BIN/ *.lnk ehthumbs.db
+
+------------------------------------------------------------
+14. Node.js (if applicable)
+------------------------------------------------------------
+
+node_modules/ npm-debug.log* yarn-debug.log* .pnpm-store/ .npm/
+
+------------------------------------------------------------
+15. Terraform / Infrastructure as Code
+------------------------------------------------------------
+
+.terraform/ *.tfstate .tfstate. crash.log override.tf override.tf.json terraform.tfvars terraform.tfvars.json
+
+------------------------------------------------------------
+16. Reports & Generated Documentation
+------------------------------------------------------------
+
+reports/ generated-reports/ test-results/ coverage/ site/
+
+------------------------------------------------------------
+17. Local Configuration
+------------------------------------------------------------
+
+.local .local. config.local. application-local.*

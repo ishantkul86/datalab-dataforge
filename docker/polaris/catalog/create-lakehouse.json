@@ -1,0 +1,21 @@
+
+{
+  "catalog": {
+    "name": "lakehouse",
+    "type": "INTERNAL",
+    "readOnly": false,
+    "properties": {
+      "default-base-location": "s3://lakehouse/warehouse"
+    },
+    "storageConfigInfo": {
+      "storageType": "S3",
+      "allowedLocations": [
+        "s3://lakehouse/"
+      ],
+      "endpoint": "http://localhost:9000",
+      "endpointInternal": "http://cdc-rustfs:9000",
+      "pathStyleAccess": true,
+      "region": "us-east-1"
+    }
+  }
+}

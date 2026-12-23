@@ -21,6 +21,8 @@ services:
       - rustfs_data:/data
 
     command: /data
+    networks:
+      - dataforge-net    
 
 volumes:
   rustfs_data:
