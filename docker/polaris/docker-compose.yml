@@ -1,0 +1,32 @@
+
+services:
+  polaris:
+    image: apache/polaris:latest
+    container_name: cdc-polaris
+    restart: unless-stopped
+
+    ports:
+      - "8181:8181"
+      - "8182:8182"
+
+    environment:
+      POLARIS_BOOTSTRAP_CREDENTIALS: "POLARIS,${POLARIS_ROOT_CLIENT_ID},${POLARIS_ROOT_CLIENT_SECRET}"
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY}
+      polaris.realm-context.realms: ${POLARIS_REALM}
+      quarkus.otel.sdk.disabled: "true"
+
+    networks:
+      - dataforge-net
+
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8182/q/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+networks:
+  dataforge-net:
+    external: true

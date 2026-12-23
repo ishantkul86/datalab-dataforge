@@ -1,0 +1,30 @@
+
+services:
+  spark:
+    image: apache/spark:3.5.9-java17-python3
+    container_name: cdc-spark
+    hostname: cdc-spark
+    restart: unless-stopped
+
+    ports:
+      - "4040:4040"
+      - "7077:7077"
+      - "8080:8080"
+
+    environment:
+      PYSPARK_PYTHON: python3
+      PYSPARK_DRIVER_PYTHON: python3
+
+    volumes:
+      - ../../processing/spark:/opt/spark-apps
+      - ../../storage:/opt/spark-storage
+
+    networks:
+      - dataforge-net
+
+    command: ["bash", "-lc", "sleep infinity"]
+
+networks:
+  dataforge-net:
+    external: true
+
